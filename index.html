@@ -754,37 +754,6 @@ function drawStage() {
     ctx.fillRect(-3, -12, 6, 12);
     ctx.save();
     ctx.translate(0, anim.capY);
-    ctx.rotate(anim.capRot);
-    ctx.fillStyle = '#26282d';
-    roundRect(ctx, -11, -16, 22, 16, 3);
-    ctx.fill();
-    ctx.strokeStyle = '#555a64';
-    ctx.stroke();
-    ctx.restore();
-    ctx.restore();
-
-    const bPct2 = Math.round((bottle.ml / 30) * 100);
-    ctx.fillStyle = '#e8eaed';
-    ctx.font = '600 11px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(`${bottle.ml.toFixed(1).replace('.', ',')} мл (${bPct2} %)`, 308, 188);
-    ctx.fillStyle = state.bottleOpen ? '#81c995' : '#9aa0a6';
-    ctx.font = '10.5px sans-serif';
-    ctx.fillText(state.bottleOpen ? 'Открыта' : 'Закрыта', 308, 201);
-    ctx.textAlign = 'left';
-  }
-
-  for (let i = puffs.length - 1; i >= 0; i--) {
-    const p = puffs[i];
-    p.y -= 0.9; p.r += 0.25; p.a -= 0.018;
-    if (p.a <= 0) { puffs.splice(i, 1); continue; }
-    ctx.fillStyle = `rgba(235, 242, 250, ${p.a})`;
-    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
-  }
-
-  requestAnimationFrame(drawStage);
-  }
-    
 
   document.getElementById('stageCanvas').addEventListener('click', (e) => {
   const rect = e.target.getBoundingClientRect();
