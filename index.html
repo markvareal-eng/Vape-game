@@ -498,13 +498,236 @@ function roundRect(ctx, x, y, w, h, r) {
     ctx.strokeStyle = bottle.color;
     ctx.lineWidth = 2.5;
     ctx.globalAlpha = 0.85;
+  // Button / Screen / Branding
+  if (model.id === 'xros3' || model.id === 'xros4') {
+    ctx.fillStyle = '#3b3e45';
+    ctx.beginPath(); ctx.arc(podX + podW / 2, podY + 26, 8.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#7c828d';
+    ctx.beginPath(); ctx.arc(podX + podW / 2, podY + 26, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.save();
+    ctx.translate(podX + podW / 2 + 3, podY + podH - 14);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillStyle = '#a4abb5';
+    ctx.font = 'bold 8px sans-serif';
+    ctx.fillText('VAPORESSO', 0, 0);
+    ctx.restore();
+    ctx.fillStyle = model.id === 'xros4' ? '#38bdf8' : '#4dabf7';
+    ctx.fillRect(podX + podW / 2 - 7, podY + podH - 10, 14, 2);
+  } else if (model.hasScreen) {
+    ctx.fillStyle = '#111317';
+    roundRect(ctx, podX + podW * 0.22, podY + 18, podW * 0.56, 36, 3);
+    ctx.fill();
+    ctx.strokeStyle = '#5c626c';
+    ctx.stroke();
+    ctx.fillStyle = '#8ab4f8';
+    ctx.font = 'bold 9px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(model.watts + 'W', podX + podW / 2, podY + 34);
+    ctx.fillStyle = '#81c995';
+    ctx.font = '7px monospace';
+    ctx.fillText('0.6Ω', podX + podW / 2, podY + 46);
+    ctx.textAlign = 'left';
+  } else {
+    ctx.save();
+    ctx.translate(podX + podW / 2 + 3, podY + podH - 14);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillStyle = '#a4abb5';
+    ctx.font = 'bold 7.5px sans-serif';
+    ctx.fillText(model.short.toUpperCase(), 0, 0);
+    ctx.restore();
+  }
+
+  // 3. Cartridge Assembly (Exact left-photo style)
+  const cx = anim.cartX, cy = anim.cartY, cw = podW;
+  const coilX = cx + cw / 2 - 6.5;
+  const coilY = cy + 19 + anim.coilY;
+
+  // Chrome coil cylinder submerged behind e-liquid
+  const cGrad = ctx.createLinearGradient(coilX, coilY, coilX + 13, coilY);
+  cGrad.addColorStop(0, '#7d838c'); cGrad.addColorStop(0.4, '#eef2f6'); cGrad.addColorStop(1, '#686d75');
+  ctx.fillStyle = cGrad;
+  ctx.fillRect(coilX, coilY, 13, 25);
+  ctx.strokeStyle = '#5c626c';
+  ctx.lineWidth = 0.6;
+  ctx.strokeRect(coilX, coilY, 13, 25);
+
+  // Oval cotton wicking window
+  ctx.fillStyle = dev.coilPct >= 55 ? '#f5f3eb' : (dev.coilPct >= 30 ? '#e6c875' : '#262422');
+  roundRect(ctx, coilX + 3.8, coilY + 7, 5.4, 11, 2.5);
+  ctx.fill();
+
+  // Bright red O-ring seal directly above coil (no silver cap above it)
+  ctx.fillStyle = '#e03131';
+  ctx.fillRect(coilX - 0.5, coilY - 2.2, 14, 2.5);
+
+  // Light translucent e-liquid layer over coil
+  if (dev.juicePct > 0) {
+    const maxLiqH = 26;
+    const liqH = (dev.juicePct / 100) * maxLiqH;
+    ctx.fillStyle = bottle ? bottle.color : '#ffd479';
+    ctx.globalAlpha = 0.42;
+    ctx.fillRect(cx + 1.5, cy + 45 - liqH, cw - 3, liqH);
+    ctx.globalAlpha = 1;
+  }
+
+  // Crystal-clear PCTG tank walls
+  ctx.strokeStyle = 'rgba(225, 232, 240, 0.5)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(cx + 1, cy + 17, cw - 2, 29);
+
+  // Three-layer bottom base ("жопка": red-orange silicone band + slotted grey collar + thin black contact strip)
+  ctx.fillStyle = '#e8590c';
+  ctx.fillRect(cx + 1, cy + 46, cw - 2, 5.5);
+  ctx.fillStyle = '#3b3e45';
+  ctx.fillRect(cx + 1, cy + 51.5, cw - 2, 4.5);
+  ctx.fillStyle = '#181a1d';
+  ctx.fillRect(cx + 5, cy + 52.7, 7, 2);
+  ctx.fillRect(cx + cw - 12, cy + 52.7, 7, 2);
+  ctx.fillStyle = '#111215';
+  ctx.fillRect(cx + 2, cy + 56, cw - 4, 2.5);
+
+  // Drip tip (Distinct locking base skirt + barely-rounded upper mouthpiece)
+  ctx.save();
+  ctx.translate(cx + cw / 2, cy + 17 + anim.dripY);
+  ctx.rotate(anim.dripRot);
+  ctx.fillStyle = '#1a1b1f';
+  ctx.fillRect(-cw / 2, -5.5, cw, 5.5);
+  ctx.strokeStyle = '#3f434c';
+  ctx.beginPath(); ctx.moveTo(-cw / 2, -5.5); ctx.lineTo(cw / 2, -5.5); ctx.stroke();
+  ctx.fillStyle = '#121316';
+  ctx.beginPath();
+  ctx.moveTo(-cw / 2 + 1, -5.5);
+  ctx.quadraticCurveTo(-cw / 2 + 1.4, -17.5, -cw / 2 + 5.5, -17.5);
+  ctx.lineTo(cw / 2 - 5.5, -17.5);
+  ctx.quadraticCurveTo(cw / 2 - 1.4, -17.5, cw / 2 - 1, -5.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // 4. Pouring stream
+  if (state.pouring && bottle) {
+    ctx.strokeStyle = bottle.color;
+    ctx.lineWidth = 2.5;
+    ctx.globalAlpha = 0.85;
     ctx.beginPath();
     ctx.moveTo(anim.bX - 18, anim.bY - 12);
     ctx.lineTo(cx + cw / 2, cy + 18);
     ctx.stroke();
     ctx.globalAlpha = 1;
   }
+function drawStage() {
+  const canvas = document.getElementById('stageCanvas');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
 
+  const dev = state.devices[state.activeDeviceIdx] || state.devices[0];
+  const bottle = state.bottles[state.activeBottleIdx] || state.bottles[0];
+  const model = getModel(dev.modelId);
+
+  const isBox = model.style.startsWith('box');
+  const isWide = model.style === 'stickWide' || isBox;
+  const podW = isBox ? 52 : (isWide ? 42 : 36);
+  const podH = model.style === 'stickShort' ? 104 : (isBox ? 106 : 122);
+  const podX = 146 - podW / 2;
+  const podY = 212 - podH;
+
+  // Strict 2-phase cartridge physics (lift straight UP first, then slide RIGHT)
+  const restX = podX;
+  const restY = podY - 46;
+  const parkX = 218;
+  const parkY = 34;
+
+  if (state.cartridgeRemoved) {
+    if (Math.abs(anim.cartX - restX) < 4 && anim.cartY > parkY + 2) {
+      anim.cartY += (parkY - anim.cartY) * 0.28;
+    } else {
+      anim.cartY += (parkY - anim.cartY) * 0.25;
+      anim.cartX += (parkX - anim.cartX) * 0.25;
+    }
+  } else {
+    if (Math.abs(anim.cartX - restX) > 3) {
+      anim.cartX += (restX - anim.cartX) * 0.28;
+      anim.cartY += (parkY - anim.cartY) * 0.25;
+    } else {
+      anim.cartX = restX;
+      anim.cartY += (restY - anim.cartY) * 0.28;
+    }
+  }
+
+  anim.dripY += ((state.dripTipOff ? -18 : 0) - anim.dripY) * 0.25;
+  anim.dripRot += ((state.dripTipOff ? 0.38 : 0) - anim.dripRot) * 0.25;
+  anim.coilY += ((state.coilEjected ? 26 : 0) - anim.coilY) * 0.25;
+  anim.capY += ((state.bottleOpen ? -16 : 0) - anim.capY) * 0.25;
+  anim.capRot += ((state.bottleOpen ? 0.45 : 0) - anim.capRot) * 0.25;
+  anim.bRot += ((state.pouring ? -0.85 : 0) - anim.bRot) * 0.25;
+  anim.bX += ((state.pouring ? 275 : 308) - anim.bX) * 0.25;
+  anim.bY += ((state.pouring ? 65 : 98) - anim.bY) * 0.25;
+
+  // 1. Two gold spring pins protruding from pod slot when cartridge is removed
+  if (state.cartridgeRemoved || anim.cartY < restY - 6) {
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(podX + podW * 0.34, podY - 5, 2.2, 6);
+    ctx.fillRect(podX + podW * 0.62, podY - 5, 2.2, 6);
+  }
+
+  // 2. Pod Body with realistic CNC bevels & tactile material textures
+  const grad = ctx.createLinearGradient(podX, podY, podX + podW, podY);
+  grad.addColorStop(0, model.c2);
+  grad.addColorStop(0.24, model.c1);
+  grad.addColorStop(0.76, model.c2);
+  grad.addColorStop(1, '#181a1e');
+  ctx.fillStyle = grad;
+  roundRect(ctx, podX, podY, podW, podH, 2.5);
+  ctx.fill();
+
+  // Brushed metal / leather / carbon micro-texture
+  if (model.style === 'leather' || model.id === 'hero2' || model.id === 'boost2') {
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    for (let ly = podY + 8; ly < podY + podH - 8; ly += 4) {
+      for (let lx = podX + 5; lx < podX + podW - 6; lx += 4) {
+        ctx.fillRect(lx + ((ly / 4) % 2) * 1.5, ly, 1.5, 1.5);
+      }
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+    ctx.setLineDash([2.5, 2.5]);
+    ctx.strokeRect(podX + 4.5, podY + 7, podW - 9, podH - 14);
+    ctx.setLineDash([]);
+  } else if (model.id === 'pasito2' || model.id === 'pasitopro') {
+    ctx.fillStyle = 'rgba(255,255,255,0.07)';
+    for (let cy2 = podY + 8; cy2 < podY + podH - 10; cy2 += 5) {
+      for (let cx2 = podX + 5; cx2 < podX + podW - 6; cx2 += 5) {
+        ctx.fillRect(cx2, cy2, 2.5, 2.5);
+        ctx.fillRect(cx2 + 2.5, cy2 + 2.5, 2.5, 2.5);
+      }
+    }
+  } else {
+    // Anodized brushed aluminum vertical grain
+    ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+    ctx.lineWidth = 0.7;
+    for (let mx = podX + 4; mx < podX + podW - 4; mx += 3) {
+      ctx.beginPath(); ctx.moveTo(mx, podY + 2); ctx.lineTo(mx, podY + podH - 2); ctx.stroke();
+    }
+  }
+
+  // Sharp CNC outer frame & chamfered edge highlights
+  ctx.strokeStyle = '#7c828d';
+  ctx.lineWidth = 1;
+  roundRect(ctx, podX, podY, podW, podH, 2.5);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+  ctx.beginPath();
+  ctx.moveTo(podX + 2.2, podY + 1.5);
+  ctx.lineTo(podX + 2.2, podY + podH - 1.5);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+  ctx.beginPath();
+  ctx.moveTo(podX + podW - 2.2, podY + 1.5);
+  ctx.lineTo(podX + podW - 2.2, podY + podH - 1.5);
+  ctx.stroke();
+      
+  // 5. Realistic 30ml Chubby Gorilla Bottle on Right
   if (bottle) {
     const bx = anim.bX, by = anim.bY;
     ctx.save();
@@ -560,7 +783,8 @@ function roundRect(ctx, x, y, w, h, r) {
   }
 
   requestAnimationFrame(drawStage);
-}
+  }
+    
 
   document.getElementById('stageCanvas').addEventListener('click', (e) => {
   const rect = e.target.getBoundingClientRect();
