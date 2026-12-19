@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1f2024" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Vape Master" />
+  <title>Vape Master 2D</title>
+  <style>
+    :root {
+      --bg: #1f2024;
+      --card: #2b2c30;
+      --border: #3c4043;
+      --text: #e8eaed;
+      --muted: #9aa0a6;
+      --accent: #8ab4f8;
+      --accent-text: #1f2024;
+      --ok: #81c995;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex; justify-content: center; min-height: 100vh;
+    }
+    .app {
+      width: 100%; max-width: 440px;
+      padding: 12px 14px 24px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; }
+    .nav-group { display: flex; gap: 5px; align-items: center; }
+    .pill-tab {
+      background: var(--card); border: 1px solid var(--border); color: var(--text);
+      border-radius: 999px; padding: 6px 10px; font-size: 12px; font-weight: 500;
+      cursor: pointer; white-space: nowrap;
+    }
+    .pill-tab.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+    .balance-pill {
+      background: #25282e; border: 1px solid var(--border); color: var(--ok);
+      border-radius: 999px; padding: 6px 10px; font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+    .sound-btn {
+      background: var(--card); border: 1px solid var(--border); color: var(--text);
+      border-radius: 50%; width: 28px; height: 28px; display: flex; align-items: center;
+      justify-content: center; font-size: 13px; cursor: pointer; flex-shrink: 0;
+    }
+    .header-row { display: flex; justify-content: space-between; align-items: flex-start; width: 100%; }
+    .dev-title { font-size: 16px; font-weight: 600; color: #fff; line-height: 1.25; }
+    .dev-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+    .puff-btn {
+      background: #282c34; border: 1px solid var(--border); color: var(--accent);
+      border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .stage-wrap {
+      position: relative; width: 100%; height: 225px;
+      background: radial-gradient(circle at 42% 55%, #27292e 0%, #1f2024 72%);
+      border-radius: 14px; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+    }
+    canvas#stageCanvas { width: 100%; height: 100%; display: block; }
+    .stage-hint {
+      position: absolute; bottom: 6px; left: 10px; right: 10px;
+      font-size: 11px; color: var(--muted); text-align: center; pointer-events: none;
+    }
+    .divider { height: 1px; background: var(--border); width: 100%; }
+    .stats-grid { display: grid; grid-template-columns: 1fr 1.15fr 1fr; text-align: center; padding: 4px 0; }
+    .stat-box { border-right: 1px solid var(--border); padding: 0 4px; }
+    .stat-box:last-child { border-right: none; }
+    .stat-label { font-size: 11.5px; color: var(--muted); margin-bottom: 3px; }
+    .stat-val { font-size: 15px; font-weight: 700; color: #fff; }
+    .field-group { display: flex; flex-direction: column; gap: 4px; }
+    .field-label { font-size: 11.5px; color: var(--muted); padding-left: 2px; }
+    select.dark-select {
+      width: 100%; background: var(--card); color: var(--text);
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 12px; font-size: 13.5px; font-weight: 500; outline: none;
+    }
+    .actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; margin-top: 2px; }
+    .act-btn {
+      height: 42px; border-radius: 21px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text);
+      font-size: 12px; font-weight: 600; padding: 0 10px;
+      cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .act-btn.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+    .disassembly-panel {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 10px; display: none; flex-direction: column; gap: 8px;
+    }
+    .dis-title { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; color: #fff; }
+    .mod-card {
+      background: #232428; border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .mod-info { display: flex; flex-direction: column; gap: 2px; }
+    .mod-name { font-size: 12.5px; font-weight: 600; color: #fff; }
+    .mod-cond { font-size: 11px; color: var(--muted); }
+    .mod-btns { display: flex; gap: 5px; }
+    .mini-btn {
+      background: var(--card); border: 1px solid var(--border); color: var(--text);
+      border-radius: 8px; padding: 5px 8px; font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .mini-btn.upg { border-color: var(--accent); color: var(--accent); }
+    .tab-section { display: none; flex-direction: column; gap: 10px; }
+    .tab-section.active { display: flex; }
+    .sub-tabs { display: flex; gap: 6px; }
+    .list-item {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .item-main { display: flex; flex-direction: column; gap: 3px; }
+    .item-title { font-size: 13.5px; font-weight: 600; color: #fff; }
+    .item-desc { font-size: 11.5px; color: var(--muted); }
+    .buy-btn {
+      background: var(--accent); color: var(--accent-text); border: none;
+      border-radius: 999px; padding: 7px 13px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .buy-btn.sec { background: #35373c; color: #fff; }
+    .toast {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+      background: #303136; color: #fff; border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 999px; font-size: 12px;
+      z-index: 999; opacity: 0; pointer-events: none; transition: 0.25s;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+<div class="app">
+  <div class="topbar">
+    <div class="nav-group">
+      <button class="pill-tab active" data-tab="workbench" onclick="switchTab('workbench')">Верстак</button>
+      <button class="pill-tab" data-tab="market" id="tabMarketBtn" onclick="switchTab('market')">Барахолка (4)</button>
+      <button class="pill-tab" data-tab="shop" onclick="switchTab('shop')">Vape Shop</button>
+    </div>
+    <div class="nav-group">
+      <div class="balance-pill" id="balanceDisplay">145 BYN</div>
+      <button class="sound-btn" id="soundToggle" onclick="toggleSound()">🔊</button>
+    </div>
+  </div>
+
+  <div id="tab-workbench" class="tab-section active">
+    <div class="header-row">
+      <div>
+        <div class="dev-title" id="devTitle">Vaporesso XROS 3</div>
+        <div class="dev-sub" id="devSub">Оружейный серый · 16 Вт</div>
+      </div>
+      <button class="puff-btn" onclick="takePuff()">💨 Затяжка</button>
+    </div>
+
+    <div class="stage-wrap">
+      <canvas id="stageCanvas" width="380" height="225"></canvas>
+      <div class="stage-hint" id="stageHint">Тапни по карику чтобы снять · по банке чтобы открыть</div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-label">Состояние</div>
+        <div class="stat-val" id="statCond">79 %</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Жидкость / Койл</div>
+        <div class="stat-val" id="statJuiceCoil">100 % / 100 %</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Оценка продажи</div>
+        <div class="stat-val" id="statPrice">68 BYN</div>
+      </div>
+    </div>
+    <div class="divider"></div>
+
+    <div class="field-group">
+      <div class="field-label">Устройство в работе</div>
+      <select class="dark-select" id="deviceSelect" onchange="selectDevice(this.value)"></select>
+    </div>
+    <div class="field-group">
+      <div class="field-label">Банка жижи (30 мл)</div>
+      <select class="dark-select" id="bottleSelect" onchange="selectBottle(this.value)"></select>
+    </div>
+
+    <div class="actions-grid">
+      <button class="act-btn" id="btnRefill" onclick="refillCartridge()">Заправить карик</button>
+      <button class="act-btn" id="btnNewCoil" onclick="replaceCoil()">Новый койл (11 BYN)</button>
+      <button class="act-btn" id="btnDisassemble" onclick="toggleDisassembly()">Разобрать корпус</button>
+      <button class="act-btn primary" id="btnSell" onclick="postListing()">Добавить объявление</button>
+    </div>
+
+    <div class="disassembly-panel" id="disassemblyPanel">
+      <div class="dis-title">
+        <span>Внутренние модули корпуса</span>
+        <button class="mini-btn" onclick="toggleDisassembly()">Собрать</button>
+      </div>
+      <div id="modulesList" style="display:flex;flex-direction:column;gap:6px;"></div>
+    </div>
+  </div>
+
+  <div id="tab-market" class="tab-section">
+    <div class="list-item">
+      <div class="item-main">
+        <div class="item-title">Барахолка (Группа в телефоне)</div>
+        <div class="item-desc">Скупай б/у поды дешевле и выставляй свои</div>
+      </div>
+      <button class="buy-btn sec" onclick="refreshMarket()">🔄 Обновить</button>
+    </div>
+    <div class="list-item" style="border-color: var(--accent);">
+      <div class="item-main">
+        <div class="item-title" id="sellBannerTitle">Выставить текущий под</div>
+        <div class="item-desc">Моментальная продажа без чатов</div>
+      </div>
+      <button class="buy-btn" id="sellBannerBtn" onclick="postListing()">+ 68 BYN</button>
+    </div>
+    <div id="marketListings" style="display:flex;flex-direction:column;gap:8px;"></div>
+  </div>
+
+  <div id="tab-shop" class="tab-section">
+    <div class="sub-tabs">
+      <button class="pill-tab active" id="shopSubPods" onclick="switchShopSub('pods')">Поды (14)</button>
+      <button class="pill-tab" id="shopSubJuice" onclick="switchShopSub('juice')">Жижи 30 мл</button>
+      <button class="pill-tab" id="shopSubParts" onclick="switchShopSub('parts')">Расходники</button>
+    </div>
+    <div id="shopList" style="display:flex;flex-direction:column;gap:8px;"></div>
+  </div>
+</div>
+
+<script>
+const MODELS = [
+  { id: 'xros3', name: 'Vaporesso XROS 3', short: 'XROS 3', color: 'Оружейный серый', watts: 16, capMl: 3.0, shopPrice: 75, style: 'stick', hasScreen: false, c1: '#5c616a', c2: '#3f434a' },
+  { id: 'xros3m', name: 'Vaporesso XROS 3 Mini', short: 'XROS 3 Mini', color: 'Графит', watts: 16, capMl: 2.0, shopPrice: 65, style: 'stickShort', hasScreen: false, c1: '#454952', c2: '#2e3138' },
+  { id: 'xrospro', name: 'Vaporesso XROS Pro', short: 'XROS Pro', color: 'Чёрный сатин', watts: 30, capMl: 3.0, shopPrice: 95, style: 'stickWide', hasScreen: true, c1: '#32353b', c2: '#1f2125' },
+  { id: 'xros4', name: 'Vaporesso XROS 4', short: 'XROS 4', color: 'Серебро', watts: 25, capMl: 3.0, shopPrice: 85, style: 'stick', hasScreen: true, c1: '#7d838e', c2: '#555961' },
+  { id: 'xros4m', name: 'Vaporesso XROS 4 Mini', short: 'XROS 4 Mini', color: 'Тёмно-серый', watts: 20, capMl: 3.0, shopPrice: 70, style: 'stickShort', hasScreen: false, c1: '#484c54', c2: '#31343a' },
+  { id: 'vmatee', name: 'Voopoo Vmate E', short: 'Vmate E', color: 'Кожа / Хром', watts: 20, capMl: 3.0, shopPrice: 85, style: 'leather', hasScreen: false, c1: '#3b332e', c2: '#241f1c' },
+  { id: 'vmateinf', name: 'Voopoo Vmate Infinity', short: 'Vmate Infinity', color: 'Тёмный графит', watts: 17, capMl: 3.0, shopPrice: 55, style: 'stickShort', hasScreen: false, c1: '#4b5059', c2: '#32363d' },
+  { id: 'vmatemax', name: 'Voopoo Vmate Max', short: 'Vmate Max', color: 'Onyx Black', watts: 30, capMl: 3.0, shopPrice: 109, style: 'stickWide', hasScreen: true, c1: '#2e3137', c2: '#1c1e22' },
+  { id: 'hero2', name: 'Geekvape Aegis Hero H45', short: 'Aegis Hero H45', color: 'Classic Grey', watts: 45, capMl: 4.0, shopPrice: 120, style: 'box', hasScreen: true, c1: '#525760', c2: '#34383f' },
+  { id: 'hero3', name: 'Geekvape Aegis Hero 3', short: 'Aegis Hero 3', color: 'Чёрный матовый', watts: 45, capMl: 4.0, shopPrice: 125, style: 'box', hasScreen: true, c1: '#373b42', c2: '#22252a' },
+  { id: 'boost2', name: 'Geekvape Aegis Boost B60', short: 'Aegis Boost B60', color: 'Стальной / Кожа', watts: 60, capMl: 5.0, shopPrice: 135, style: 'boxTall', hasScreen: true, c1: '#5b616b', c2: '#383c44' },
+  { id: 'pasitom', name: 'Smoant Pasito Mini', short: 'Pasito Mini', color: 'Матовый графит', watts: 30, capMl: 3.5, shopPrice: 90, style: 'box', hasScreen: false, c1: '#565c66', c2: '#3a3e46' },
+  { id: 'pasito2', name: 'Smoant Pasito II', short: 'Pasito II', color: 'Carbon Fiber', watts: 80, capMl: 6.0, shopPrice: 140, style: 'boxTall', hasScreen: true, c1: '#33363d', c2: '#1e2024' },
+  { id: 'pasitopro', name: 'Smoant Pasito Pro', short: 'Pasito Pro', color: 'Карбон / Металл', watts: 50, capMl: 4.0, shopPrice: 130, style: 'box', hasScreen: true, c1: '#434750', c2: '#282b31' }
+];
+
+const SHOP_JUICES = [
+  { id: 'j1', brand: 'Podonki', flavor: 'Холодная Кола Вишня', color: '#f59f00', price: 22 },
+  { id: 'j2', brand: 'ELFLIQ', flavor: 'Кислая малина', color: '#ff6b6b', price: 38 },
+  { id: 'j3', brand: 'Glitch Sauce', flavor: 'Inferno (Малина Лёд)', color: '#fa5252', price: 40 },
+  { id: 'j4', brand: 'Monkey Vape', flavor: 'Брусника и смородина', color: '#be4bdb', price: 42 },
+  { id: 'j5', brand: 'Rick and Morty', flavor: 'Bad ACID Кислый лимон', color: '#94d82d', price: 45 }
+];
+  let state = {
+  balance: 145, sound: true, activeDeviceIdx: 0, activeBottleIdx: 0, shopSub: 'pods',
+  cartridgeRemoved: false, dripTipOff: false, coilEjected: false, bottleOpen: false, housingOpen: false, pouring: false,
+  devices: [{
+    uid: 1, modelId: 'xros3', juicePct: 100, coilPct: 100, coilUpgraded: false,
+    modules: {
+      board: { name: 'Плата + экран', cond: 82, upgraded: false },
+      battery: { name: 'АКБ', cond: 76, upgraded: false },
+      sensor: { name: 'Датчик тяги', cond: 78, upgraded: false },
+      buttons: { name: 'Кнопки', cond: 80, upgraded: false }
+    }
+  }],
+  bottles: [{ uid: 101, brand: 'Podonki', flavor: 'Холодная Кола Вишня', color: '#f59f00', ml: 28.3 }],
+  market: []
+};
+
+let puffs = [];
+let anim = { cartX: 130, cartY: 32, dripY: 0, dripRot: 0, coilY: 0, capY: 0, capRot: 0, bRot: 0, bX: 308, bY: 98 };
+
+try {
+  const saved = localStorage.getItem('vapeMasterOffline_v1');
+  if (saved) {
+    const p = JSON.parse(saved);
+    if (p && p.devices && p.devices.length) state = { ...state, ...p, pouring: false };
+  }
+} catch (e) {}
+
+function saveGame() { try { localStorage.setItem('vapeMasterOffline_v1', JSON.stringify(state)); } catch (e) {} }
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  const swCode = "const C='vape-v1';self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll([location.pathname])));self.skipWaiting()});self.addEventListener('fetch',e=>{e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)))});";
+  navigator.serviceWorker.register(URL.createObjectURL(new Blob([swCode], { type: 'application/javascript' }))).catch(() => {});
+}
+
+let audioCtx = null;
+function playTone(freq, dur, type = 'sine', vol = 0.08) {
+  if (!state.sound) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + dur);
+  } catch (e) {}
+}
+
+function toggleSound() { state.sound = !state.sound; document.getElementById('soundToggle').textContent = state.sound ? '🔊' : '🔇'; saveGame(); }
+function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(window._tt); window._tt = setTimeout(() => t.classList.remove('show'), 2100); }
+function getModel(id) { return MODELS.find(m => m.id === id) || MODELS[0]; }
+function calcCond(dev) { const m = dev.modules; return Math.round((m.board.cond + m.battery.cond + m.sensor.cond + m.buttons.cond) / 4); }
+function calcPrice(dev) {
+  const m = getModel(dev.modelId), c = calcCond(dev);
+  let bonus = 0; Object.values(dev.modules).forEach(x => { if (x.upgraded) bonus += 8; });
+  if (dev.coilUpgraded) bonus += 5;
+  return Math.max(12, Math.round(m.shopPrice * (0.45 + (c / 100) * 0.45) + bonus));
+}
+
+function generateMarket() {
+  const list = [], faults = ['Залит датчик тяги', 'Сел АКБ, потёрт корпус', 'Горелый испар, глючит кнопка', 'Б/у с рук, без коробки'];
+  for (let i = 0; i < 4; i++) {
+    const m = MODELS[Math.floor(Math.random() * MODELS.length)];
+    const c1 = 25 + Math.floor(Math.random() * 45), c2 = 30 + Math.floor(Math.random() * 50), c3 = 20 + Math.floor(Math.random() * 55), c4 = 40 + Math.floor(Math.random() * 50);
+    const avg = Math.round((c1 + c2 + c3 + c4) / 4);
+    list.push({
+      uid: Date.now() + i, modelId: m.id, buyPrice: Math.max(10, Math.round(m.shopPrice * (avg / 100) * 0.48)),
+      fault: faults[Math.floor(Math.random() * faults.length)], juicePct: Math.floor(Math.random() * 35), coilPct: 15 + Math.floor(Math.random() * 45), coilUpgraded: false,
+      modules: { board: { name: 'Плата + экран', cond: c1, upgraded: false }, battery: { name: 'АКБ', cond: c2, upgraded: false }, sensor: { name: 'Датчик тяги', cond: c3, upgraded: false }, buttons: { name: 'Кнопки', cond: c4, upgraded: false } }
+    });
+  }
+  state.market = list; saveGame();
+}
+if (!state.market || !state.market.length) generateMarket();
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+    }
+  function drawStage() {
+  const canvas = document.getElementById('stageCanvas');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const dev = state.devices[state.activeDeviceIdx] || state.devices[0];
+  const bottle = state.bottles[state.activeBottleIdx] || state.bottles[0];
+  const model = getModel(dev.modelId);
+
+  const isBox = model.style.startsWith('box');
+  const isWide = model.style === 'stickWide' || isBox;
+  const podW = isBox ? 52 : (isWide ? 42 : 36);
+  const podH = model.style === 'stickShort' ? 104 : (isBox ? 106 : 122);
+  const podX = 148 - podW / 2;
+  const podY = 212 - podH;
+
+  let targetCartX = podX, targetCartY = podY - 46;
+  if (state.cartridgeRemoved) {
+    targetCartY = 38;
+    targetCartX = anim.cartY < podY - 62 ? 218 : podX;
+  } else {
+    targetCartX = podX;
+    targetCartY = Math.abs(anim.cartX - podX) < 6 ? (podY - 46) : 38;
+  }
+
+  anim.cartX += (targetCartX - anim.cartX) * 0.24;
+  anim.cartY += (targetCartY - anim.cartY) * 0.24;
+  anim.dripY += ((state.dripTipOff ? -18 : 0) - anim.dripY) * 0.25;
+  anim.dripRot += ((state.dripTipOff ? 0.38 : 0) - anim.dripRot) * 0.25;
+  anim.coilY += ((state.coilEjected ? 26 : 0) - anim.coilY) * 0.25;
+  anim.capY += ((state.bottleOpen ? -16 : 0) - anim.capY) * 0.25;
+  anim.capRot += ((state.bottleOpen ? 0.45 : 0) - anim.capRot) * 0.25;
+  anim.bRot += ((state.pouring ? -0.85 : 0) - anim.bRot) * 0.25;
+  anim.bX += ((state.pouring ? 275 : 308) - anim.bX) * 0.25;
+  anim.bY += ((state.pouring ? 65 : 98) - anim.bY) * 0.25;
+
+  if (state.cartridgeRemoved) {
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(podX + podW * 0.34, podY - 5, 2.5, 6);
+    ctx.fillRect(podX + podW * 0.62, podY - 5, 2.5, 6);
+  }
+
+  const grad = ctx.createLinearGradient(podX, podY, podX + podW, podY);
+  grad.addColorStop(0, model.c2);
+  grad.addColorStop(0.28, model.c1);
+  grad.addColorStop(0.75, model.c2);
+  grad.addColorStop(1, '#1a1c20');
+  ctx.fillStyle = grad;
+  roundRect(ctx, podX, podY, podW, podH, 3);
+  ctx.fill();
+  ctx.strokeStyle = '#737984';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+  ctx.beginPath();
+  ctx.moveTo(podX + 2.5, podY + 2);
+  ctx.lineTo(podX + 2.5, podY + podH - 2);
+  ctx.stroke();
+
+  if (model.style === 'leather' || model.id === 'hero2' || model.id === 'boost2') {
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.setLineDash([2, 2]);
+    ctx.strokeRect(podX + 5, podY + 8, podW - 10, podH - 16);
+    ctx.setLineDash([]);
+  } else if (model.id === 'pasito2' || model.id === 'pasitopro') {
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    for (let cy2 = podY + 10; cy2 < podY + podH - 12; cy2 += 6) {
+      for (let cx2 = podX + 6; cx2 < podX + podW - 8; cx2 += 6) {
+        ctx.fillRect(cx2, cy2, 3, 3);
+      }
+    }
+  }
+
+  if (model.id === 'xros3' || model.id === 'xros4') {
+    ctx.fillStyle = '#3b3e45';
+    ctx.beginPath(); ctx.arc(podX + podW / 2, podY + 26, 8.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#7c828d';
+    ctx.beginPath(); ctx.arc(podX + podW / 2, podY + 26, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.save();
+    ctx.translate(podX + podW / 2 + 3, podY + podH - 14);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillStyle = '#9aa0a6';
+    ctx.font = 'bold 8px sans-serif';
+    ctx.fillText('VAPORESSO', 0, 0);
+    ctx.restore();
+    ctx.fillStyle = model.id === 'xros4' ? '#38bdf8' : '#4dabf7';
+    ctx.fillRect(podX + podW / 2 - 7, podY + podH - 10, 14, 2);
+  } else if (model.hasScreen) {
+    ctx.fillStyle = '#111317';
+    roundRect(ctx, podX + podW * 0.22, podY + 18, podW * 0.56, 36, 3);
+    ctx.fill();
+    ctx.fillStyle = '#8ab4f8';
+    ctx.font = 'bold 9px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(model.watts + 'W', podX + podW / 2, podY + 34);
+    ctx.fillStyle = '#81c995';
+    ctx.font = '7px monospace';
+    ctx.fillText('0.6Ω', podX + podW / 2, podY + 46);
+    ctx.textAlign = 'left';
+  } else {
+    ctx.save();
+    ctx.translate(podX + podW / 2 + 3, podY + podH - 14);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillStyle = '#9aa0a6';
+    ctx.font = 'bold 7.5px sans-serif';
+    ctx.fillText(model.short.toUpperCase(), 0, 0);
+    ctx.restore();
+  }
+
+  const cx = anim.cartX, cy = anim.cartY, cw = podW;
+  const coilX = cx + cw / 2 - 6;
+  const coilY = cy + 20 + anim.coilY;
+  const cGrad = ctx.createLinearGradient(coilX, coilY, coilX + 12, coilY);
+  cGrad.addColorStop(0, '#7d838c'); cGrad.addColorStop(0.4, '#eef2f6'); cGrad.addColorStop(1, '#686d75');
+  ctx.fillStyle = cGrad;
+  ctx.fillRect(coilX, coilY, 12, 24);
+  ctx.fillStyle = dev.coilPct >= 55 ? '#f5f3eb' : (dev.coilPct >= 30 ? '#e6c875' : '#262422');
+  roundRect(ctx, coilX + 3.5, coilY + 7, 5, 10, 2);
+  ctx.fill();
+  ctx.fillStyle = '#e03131';
+  ctx.fillRect(coilX - 0.5, coilY - 2, 13, 2.5);
+
+  if (dev.juicePct > 0) {
+    const maxLiqH = 26;
+    const liqH = (dev.juicePct / 100) * maxLiqH;
+    ctx.fillStyle = bottle ? bottle.color : '#ffd479';
+    ctx.globalAlpha = 0.42;
+    ctx.fillRect(cx + 1.5, cy + 45 - liqH, cw - 3, liqH);
+    ctx.globalAlpha = 1;
+  }
+
+  ctx.strokeStyle = 'rgba(220, 228, 238, 0.45)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(cx + 1, cy + 17, cw - 2, 29);
+
+  ctx.fillStyle = '#e8590c';
+  ctx.fillRect(cx + 1, cy + 46, cw - 2, 5.5);
+  ctx.fillStyle = '#3b3e45';
+  ctx.fillRect(cx + 1, cy + 51.5, cw - 2, 4.5);
+  ctx.fillStyle = '#141518';
+  ctx.fillRect(cx + 2, cy + 56, cw - 4, 2.5);
+
+  ctx.save();
+  ctx.translate(cx + cw / 2, cy + 17 + anim.dripY);
+  ctx.rotate(anim.dripRot);
+  ctx.fillStyle = '#18191c';
+  ctx.fillRect(-cw / 2, -5.5, cw, 5.5);
+  ctx.strokeStyle = '#3b3f47';
+  ctx.beginPath(); ctx.moveTo(-cw / 2, -5.5); ctx.lineTo(cw / 2, -5.5); ctx.stroke();
+  ctx.fillStyle = '#121316';
+  ctx.beginPath();
+  ctx.moveTo(-cw / 2 + 1, -5.5);
+  ctx.quadraticCurveTo(-cw / 2 + 1.5, -17.5, -cw / 2 + 6, -17.5);
+  ctx.lineTo(cw / 2 - 6, -17.5);
+  ctx.quadraticCurveTo(cw / 2 - 1.5, -17.5, cw / 2 - 1, -5.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  if (state.pouring && bottle) {
+    ctx.strokeStyle = bottle.color;
+    ctx.lineWidth = 2.5;
+    ctx.globalAlpha = 0.85;
+    ctx.beginPath();
+    ctx.moveTo(anim.bX - 18, anim.bY - 12);
+    ctx.lineTo(cx + cw / 2, cy + 18);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  if (bottle) {
+    const bx = anim.bX, by = anim.bY;
+    ctx.save();
+    ctx.translate(bx, by);
+    ctx.rotate(anim.bRot);
+    ctx.fillStyle = '#1b1c20';
+    roundRect(ctx, -18, 0, 36, 74, 6);
+    ctx.fill();
+    ctx.strokeStyle = '#484c54';
+    ctx.stroke();
+    ctx.fillStyle = bottle.color;
+    ctx.fillRect(-17, 14, 34, 46);
+    ctx.fillStyle = 'rgba(18,20,24,0.78)';
+    ctx.fillRect(-17, 22, 34, 30);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 8px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(bottle.brand, 0, 35);
+    const bPct = Math.round((bottle.ml / 30) * 100);
+    ctx.fillStyle = bottle.color;
+    ctx.font = 'bold 9px sans-serif';
+    ctx.fillText(bPct + ' %', 0, 47);
+    ctx.fillStyle = '#2c2f36';
+    ctx.fillRect(-3, -12, 6, 12);
+    ctx.save();
+    ctx.translate(0, anim.capY);
+    ctx.rotate(anim.capRot);
+    ctx.fillStyle = '#26282d';
+    roundRect(ctx, -11, -16, 22, 16, 3);
+    ctx.fill();
+    ctx.strokeStyle = '#555a64';
+    ctx.stroke();
+    ctx.restore();
+    ctx.restore();
+
+    const bPct2 = Math.round((bottle.ml / 30) * 100);
+    ctx.fillStyle = '#e8eaed';
+    ctx.font = '600 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${bottle.ml.toFixed(1).replace('.', ',')} мл (${bPct2} %)`, 308, 188);
+    ctx.fillStyle = state.bottleOpen ? '#81c995' : '#9aa0a6';
+    ctx.font = '10.5px sans-serif';
+    ctx.fillText(state.bottleOpen ? 'Открыта' : 'Закрыта', 308, 201);
+    ctx.textAlign = 'left';
+  }
+
+  for (let i = puffs.length - 1; i >= 0; i--) {
+    const p = puffs[i];
+    p.y -= 0.9; p.r += 0.25; p.a -= 0.018;
+    if (p.a <= 0) { puffs.splice(i, 1); continue; }
+    ctx.fillStyle = `rgba(235, 242, 250, ${p.a})`;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+  }
+
+  requestAnimationFrame(drawStage);
+}
+
+  document.getElementById('stageCanvas').addEventListener('click', (e) => {
+  const rect = e.target.getBoundingClientRect();
+  const x = (e.clientX - rect.left) * (380 / rect.width);
+  const y = (e.clientY - rect.top) * (225 / rect.height);
+  if (x >= 275 && y >= 65) {
+    playTone(520, 0.06, 'triangle');
+    state.bottleOpen = !state.bottleOpen;
+    updateUI(); return;
+  }
+  const cx = anim.cartX, cy = anim.cartY;
+  if (x >= cx - 8 && x <= cx + 60 && y >= cy - 22 && y <= cy + 65) {
+    if (!state.cartridgeRemoved) {
+      if (state.housingOpen) { showToast('Сначала собери корпус'); return; }
+      playTone(760, 0.08); state.cartridgeRemoved = true; updateUI(); return;
+    }
+    if (y <= cy + 16) {
+      if (state.coilEjected) { showToast('Сначала задвинь испар'); return; }
+      if (state.dripTipOff && state.bottleOpen) { showToast('Закрой крышку банки'); return; }
+      playTone(760, 0.08); state.dripTipOff = !state.dripTipOff; updateUI();
+    } else {
+      if (state.dripTipOff) { showToast('Надень дрипку обратно'); return; }
+      playTone(520, 0.06, 'triangle'); state.coilEjected = !state.coilEjected;
+      if (state.coilEjected) showToast('Испар выдвинут — проверь цвет ваты');
+      updateUI();
+    }
+  }
+});
+
+function updateUI() {
+  const dev = state.devices[state.activeDeviceIdx] || state.devices[0];
+  const bottle = state.bottles[state.activeBottleIdx] || state.bottles[0];
+  const model = getModel(dev.modelId), cond = calcCond(dev), price = calcPrice(dev);
+  document.getElementById('balanceDisplay').textContent = `${state.balance} BYN`;
+  document.getElementById('soundToggle').textContent = state.sound ? '🔊' : '🔇';
+  document.getElementById('devTitle').textContent = model.name;
+  document.getElementById('devSub').textContent = `${model.color} · ${model.watts} Вт`;
+  const hint = document.getElementById('stageHint');
+  if (!state.cartridgeRemoved) hint.textContent = 'Тапни по карику чтобы снять · по банке чтобы открыть';
+  else if (!state.dripTipOff) hint.textContent = 'Тапни по дрипке чтобы снять · по карику чтобы вынуть испар';
+  else if (!state.bottleOpen) hint.textContent = 'Тапни по банке 30 мл справа чтобы снять крышку';
+  else hint.textContent = 'Жми «Заправить карик» внизу · сборка в обратном порядке';
+  document.getElementById('statCond').textContent = `${cond} %`;
+  document.getElementById('statJuiceCoil').textContent = `${dev.juicePct} % / ${dev.coilPct} %`;
+  document.getElementById('statPrice').textContent = `${price} BYN`;
+  document.getElementById('deviceSelect').innerHTML = state.devices.map((d, i) => `<option value="${i}" ${i === state.activeDeviceIdx ? 'selected' : ''}>${getModel(d.modelId).short} · ${calcCond(d)} % (${calcPrice(d)} BYN)</option>`).join('');
+  document.getElementById('bottleSelect').innerHTML = state.bottles.map((b, i) => `<option value="${i}" ${i === state.activeBottleIdx ? 'selected' : ''}>${b.brand} · ${b.flavor} (${Math.round((b.ml / 30) * 100)} %)</option>`).join('');
+  const needMl = Math.max(0, ((100 - dev.juicePct) / 100) * model.capMl);
+  document.getElementById('btnRefill').textContent = `Заправить карик (${needMl.toFixed(1).replace('.', ',')} мл)`;
+  document.getElementById('btnNewCoil').textContent = dev.coilEjected ? 'Поставить койл (11 BYN)' : 'Новый койл (11 BYN)';
+  document.getElementById('btnDisassemble').textContent = state.housingOpen ? 'Собрать корпус' : 'Разобрать корпус';
+  document.getElementById('btnSell').textContent = `Добавить объявление (${price} BYN)`;
+  const disPanel = document.getElementById('disassemblyPanel');
+  disPanel.style.display = state.housingOpen ? 'flex' : 'none';
+  if (state.housingOpen) {
+    document.getElementById('modulesList').innerHTML = ['board', 'battery', 'sensor', 'buttons'].map(k => {
+      const mod = dev.modules[k], title = (k === 'board' && !model.hasScreen) ? 'Плата управления' : mod.name;
+      return `<div class="mod-card"><div class="mod-info"><div class="mod-name">${title} ${mod.upgraded ? '★' : ''}</div><div class="mod-cond">Состояние: ${mod.cond}%</div></div><div class="mod-btns"><button class="mini-btn" onclick="repairModule('${k}')">Починить (4 BYN)</button><button class="mini-btn upg" onclick="upgradeModule('${k}')">${mod.upgraded ? 'Топ' : 'Апгрейд (10 BYN)'}</button></div></div>`;
+    }).join('');
+  }
+  document.getElementById('tabMarketBtn').textContent = `Барахолка (${state.market.length})`;
+  document.getElementById('sellBannerTitle').textContent = `Выставить ${model.short} (${cond}%)`;
+  document.getElementById('sellBannerBtn').textContent = `+ ${price} BYN`;
+  document.getElementById('marketListings').innerHTML = state.market.map((item, i) => `<div class="list-item"><div class="item-main"><div class="item-title">${getModel(item.modelId).name} · ${calcCond(item)}%</div><div class="item-desc">${item.fault}</div></div><button class="buy-btn" onclick="buyFromMarket(${i})">${item.buyPrice} BYN</button></div>`).join('');
+  const shopList = document.getElementById('shopList');
+  if (state.shopSub === 'pods') shopList.innerHTML = MODELS.map(m => `<div class="list-item"><div class="item-main"><div class="item-title">${m.name}</div><div class="item-desc">${m.color} · Бак ${m.capMl} мл · ${m.watts} Вт</div></div><button class="buy-btn" onclick="buyNewPod('${m.id}')">${m.shopPrice} BYN</button></div>`).join('');
+  else if (state.shopSub === 'juice') shopList.innerHTML = SHOP_JUICES.map(j => `<div class="list-item"><div class="item-main"><div class="item-title">${j.brand} · ${j.flavor}</div><div class="item-desc">Флакон Chubby Gorilla 30 мл (100%)</div></div><button class="buy-btn" onclick="buyBottle('${j.id}')">${j.price} BYN</button></div>`).join('');
+  else shopList.innerHTML = `<div class="list-item"><div class="item-main"><div class="item-title">Улучшенный сетчатый койл</div><div class="item-desc">Ставится на текущий под и повышает цену</div></div><button class="buy-btn" onclick="upgradeCoilDirect()">15 BYN</button></div>`;
+  saveGame();
+}
+  function refillCartridge() {
+  const dev = state.devices[state.activeDeviceIdx], bottle = state.bottles[state.activeBottleIdx], model = getModel(dev.modelId);
+  if (!state.cartridgeRemoved) { showToast('Сначала сними картридж с пода'); return; }
+  if (!state.dripTipOff) { showToast('Тапни по дрипке чтобы открыть заправку'); return; }
+  if (!state.bottleOpen) { showToast('Нажми на банку 30 мл чтобы снять крышку'); return; }
+  if (dev.juicePct >= 100) { showToast('Картридж уже полный'); return; }
+  if (!bottle || bottle.ml <= 0.1) { showToast('Банка пустая'); return; }
+  const neededMl = ((100 - dev.juicePct) / 100) * model.capMl, pourMl = Math.min(neededMl, bottle.ml), addedPct = Math.round((pourMl / model.capMl) * 100);
+  playTone(260, 0.25); state.pouring = true;
+  setTimeout(() => {
+    state.pouring = false; bottle.ml = Math.max(0, +(bottle.ml - pourMl).toFixed(1));
+    dev.juicePct = Math.min(100, dev.juicePct + addedPct);
+    showToast(`Залито ${pourMl.toFixed(1)} мл (−${Math.round((pourMl / 30) * 100)}%)`); updateUI();
+  }, 450);
+}
+function replaceCoil() {
+  const dev = state.devices[state.activeDeviceIdx];
+  if (!state.cartridgeRemoved) { showToast('Сними картридж и выдвинь испар'); return; }
+  if (state.balance < 11) { showToast('Не хватает BYN'); return; }
+  playTone(520, 0.06, 'triangle'); state.balance -= 11; dev.coilPct = 100; state.coilEjected = false;
+  showToast('Новый хромированный испар установлен'); updateUI();
+}
+function upgradeCoilDirect() {
+  const dev = state.devices[state.activeDeviceIdx];
+  if (state.balance < 15) { showToast('Не хватает BYN'); return; }
+  playTone(760, 0.08); state.balance -= 15; dev.coilPct = 100; dev.coilUpgraded = true;
+  showToast('Установлен улучшенный койл'); updateUI();
+}
+function toggleDisassembly() {
+  if (state.cartridgeRemoved) {
+    if (state.dripTipOff || state.bottleOpen || state.coilEjected) { showToast('Заверши заправку и собери карик'); return; }
+    playTone(760, 0.08); state.cartridgeRemoved = false; updateUI(); return;
+  }
+  playTone(520, 0.06, 'triangle'); state.housingOpen = !state.housingOpen; updateUI();
+}
+function repairModule(k) {
+  const mod = state.devices[state.activeDeviceIdx].modules[k];
+  if (mod.cond >= 100) { showToast('Модуль уже 100%'); return; }
+  if (state.balance < 4) { showToast('Не хватает BYN'); return; }
+  playTone(520, 0.06, 'triangle'); state.balance -= 4; mod.cond = 100;
+  showToast(`${mod.name}: восстановлено до 100%`); updateUI();
+}
+function upgradeModule(k) {
+  const mod = state.devices[state.activeDeviceIdx].modules[k];
+  if (mod.upgraded) { showToast('Уже установлен апгрейд'); return; }
+  if (state.balance < 10) { showToast('Не хватает BYN'); return; }
+  playTone(760, 0.08); state.balance -= 10; mod.cond = 100; mod.upgraded = true;
+  showToast(`${mod.name}: апгрейд установлен`); updateUI();
+}
+function takePuff() {
+  const dev = state.devices[state.activeDeviceIdx];
+  if (state.cartridgeRemoved || state.housingOpen) { showToast('Сначала собери под'); return; }
+  if (dev.juicePct <= 0) { showToast('В карике нет жижи!'); return; }
+  if (dev.coilPct <= 5) { showToast('Испар сгорел — пора менять'); return; }
+  playTone(180, 0.35, 'sawtooth', 0.04); dev.juicePct = Math.max(0, dev.juicePct - 2); dev.coilPct = Math.max(0, dev.coilPct - 1);
+  puffs.push({ x: 148 + (Math.random() * 12 - 6), y: 40, r: 10, a: 0.55 }); updateUI();
+}
+function postListing() {
+  if (state.cartridgeRemoved || state.housingOpen) { showToast('Сначала собери под'); return; }
+  const dev = state.devices[state.activeDeviceIdx], price = calcPrice(dev);
+  playTone(760, 0.08); state.balance += price; state.devices.splice(state.activeDeviceIdx, 1);
+  if (!state.devices.length) state.devices.push({ uid: Date.now(), modelId: 'xros3m', juicePct: 40, coilPct: 70, coilUpgraded: false, modules: { board: { name: 'Плата + экран', cond: 65, upgraded: false }, battery: { name: 'АКБ', cond: 60, upgraded: false }, sensor: { name: 'Датчик тяги', cond: 70, upgraded: false }, buttons: { name: 'Кнопки', cond: 75, upgraded: false } } });
+  state.activeDeviceIdx = 0; showToast(`Продано на барахолке за +${price} BYN`); updateUI();
+}
+function buyFromMarket(i) {
+  const item = state.market[i];
+  if (!item || state.balance < item.buyPrice) { showToast('Не хватает BYN'); return; }
+  playTone(760, 0.08); state.balance -= item.buyPrice;
+  const { buyPrice, fault, ...d } = item;
+  state.devices.push(d); state.market.splice(i, 1); state.activeDeviceIdx = state.devices.length - 1;
+  state.cartridgeRemoved = false; state.housingOpen = false;
+  showToast('Куплено с рук! Переходим на верстак'); switchTab('workbench'); updateUI();
+}
+function buyNewPod(id) {
+  const m = getModel(id);
+  if (state.balance < m.shopPrice) { showToast('Не хватает BYN'); return; }
+  playTone(760, 0.08); state.balance -= m.shopPrice;
+  state.devices.push({ uid: Date.now(), modelId: m.id, juicePct: 0, coilPct: 100, coilUpgraded: false, modules: { board: { name: 'Плата + экран', cond: 100, upgraded: false }, battery: { name: 'АКБ', cond: 100, upgraded: false }, sensor: { name: 'Датчик тяги', cond: 100, upgraded: false }, buttons: { name: 'Кнопки', cond: 100, upgraded: false } } });
+  state.activeDeviceIdx = state.devices.length - 1; state.cartridgeRemoved = false; state.housingOpen = false;
+  showToast(`Куплен новый ${m.short}!`); switchTab('workbench'); updateUI();
+}
+function buyBottle(id) {
+  const j = SHOP_JUICES.find(x => x.id === id);
+  if (!j || state.balance < j.price) { showToast('Не хватает BYN'); return; }
+  playTone(760, 0.08); state.balance -= j.price;
+  state.bottles.push({ uid: Date.now(), brand: j.brand, flavor: j.flavor, color: j.color, ml: 30.0 });
+  state.activeBottleIdx = state.bottles.length - 1; state.bottleOpen = false;
+  showToast(`Куплена банка ${j.brand} 30 мл`); updateUI();
+}
+function refreshMarket() { playTone(520, 0.06, 'triangle'); generateMarket(); showToast('Лента обновлена'); updateUI(); }
+function selectDevice(i) { state.activeDeviceIdx = Number(i); state.cartridgeRemoved = false; state.dripTipOff = false; state.coilEjected = false; state.housingOpen = false; updateUI(); }
+function selectBottle(i) { state.activeBottleIdx = Number(i); state.bottleOpen = false; updateUI(); }
+function switchTab(t) { document.querySelectorAll('.tab-section').forEach(el => el.classList.remove('active')); document.getElementById(`tab-${t}`).classList.add('active'); document.querySelectorAll('.topbar .pill-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === t)); }
+function switchShopSub(s) { state.shopSub = s; ['Pods', 'Juice', 'Parts'].forEach(x => document.getElementById('shopSub' + x).classList.toggle('active', x.toLowerCase() === s)); updateUI(); }
+
+updateUI();
+drawStage();
+</script>
+</body>
+</html>
